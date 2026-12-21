@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algebra Tower Climb</title>
+<meta name="claude:search" content="A solo algebra review game where a student climbs a 50-square stone tower like Chutes and Ladders. Each turn the student answers an SAT-style algebra question, multiple choice or worked out, and rolls a die to climb when correct. Ladders boost the climb and slides must be survived with a hold-on question. Ends with a final progress percent and topics to review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#cfe8f0,#0f1d24);--ink:light-dark(#14232b,#e9f1f4);--card:light-dark(#ffffff,#1a2c35);--line:light-dark(#b9cdd4,#2f4652);
+--soft:light-dark(#5a6c74,#9fb4bd);--acc:#e2483d;--ok:light-dark(#1d7a45,#5fd393);--bad:light-dark(#b8322a,#ff8a7f);--btn:#14232b;--btnink:#fff;--sel:light-dark(#e6f3f7,#23404c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding:12px 20px;background:var(--acc);color:#fff}
+h1{margin:0;font-size:clamp(24px,3.4vw,36px);line-height:1.05;font-weight:800}
+.stats{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px}
+.stats b{font-size:20px;display:block;line-height:1.1}
+main{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:20px;padding:16px 20px;max-width:1240px;margin:auto}
+#board{height:calc(100vh - 110px);min-height:520px;width:auto;aspect-ratio:520/1160;display:block}
+.panel{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border-radius:16px;padding:20px 22px;border:1px solid var(--line)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--sel);margin-bottom:8px}
+.tag.hold{background:var(--acc);color:#fff}.tag.retry{background:#f0b429;color:#14232b}
+.q{font-size:19px;line-height:1.7;margin:4px 0 14px}
+.ch{display:grid;gap:8px}
+.ch button{text-align:left;font:inherit;font-size:17px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:48px;display:flex;gap:12px;align-items:center}
+.ch button:hover{background:var(--sel)}
+.ch button .L{font-weight:800;color:var(--soft);flex:none}
+.ch button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--card))}
+.ch button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--card))}
+.ch button:disabled{cursor:default}
+form.do{display:flex;gap:8px;flex-wrap:wrap}
+input{font:inherit;font-size:18px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);flex:1 1 160px;min-height:48px}
+.go{font:inherit;font-weight:600;font-size:17px;padding:10px 20px;border-radius:12px;border:0;background:var(--btn);color:var(--btnink);cursor:pointer;min-height:48px}
+:root[data-theme=dark] .go{background:#e9f1f4;color:#14232b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .go{background:#e9f1f4;color:#14232b}}
+.go.red{background:var(--acc)!important;color:#fff!important}
+button:focus-visible,input:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+.fb{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--sel);font-size:16px;line-height:1.65}
+.fb h3{margin:0 0 4px;font-size:18px}
+.fb .y{color:var(--ok)}.fb .n{color:var(--bad)}
+.act{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.small{font-size:14px;color:var(--soft)}
+.meter{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--soft)}
+.meter i{width:14px;height:14px;border-radius:50%;border:2px solid var(--soft);display:inline-block}
+.meter i.on{background:#f0b429;border-color:#f0b429}
+.die{width:64px;height:64px;border-radius:14px;background:#fff;border:3px solid #14232b;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px;flex:none}
+.die span{width:12px;height:12px;border-radius:50%;margin:auto;background:transparent}
+.die span.p{background:#14232b}
+.die.spin{animation:sh .12s linear infinite}
+@keyframes sh{50%{transform:rotate(12deg) scale(1.05)}}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;font-size:.95em;line-height:1.3}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 .25em}
+.rt>span{border-top:2px solid currentColor;padding:0 2px}
+.big{font-size:clamp(56px,9vw,96px);font-weight:800;line-height:1;color:var(--acc)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+.grid2 div{background:var(--sel);border-radius:12px;padding:10px 12px}
+.grid2 b{display:block;font-size:24px}
+ul{margin:6px 0;padding-left:22px}
+#tok{transition:transform .22s ease}
+#tok.slow{transition:transform .8s ease-in-out}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#board{height:auto;width:100%;max-width:420px;min-height:0;margin:auto}.panel{order:-1}}
+@media(prefers-reduced-motion:reduce){#tok,#tok.slow{transition:none}.die.spin{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Algebra Tower Climb</h1>
+  <div class="stats">
+    <div>Turn<b id="sTurn">0 / 20</b></div>
+    <div>Height<b id="sPos">0 / 50</b></div>
+    <div>Correct<b id="sCor">0 / 0</b></div>
+  </div>
+</header>
+<main>
+  <svg id="board" viewBox="0 0 520 1160" role="img" aria-label="Stone tower game board with 50 squares, ladders and slides"></svg>
+  <div class="panel">
+    <div class="card" id="pane"></div>
+    <div class="card small" id="info">
+      <div class="meter" id="meter"></div>
+      <p style="margin:8px 0 0">Answer right to roll the die and climb. Ladders carry you up. Land on a slide and you get a hold-on question; miss it and you slide down. Every 3rd miss earns a second chance with a new question of the same type.</p>
+    </div>
+  </div>
+</main>
+<script>
+{
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const nz=(a,b)=>{let v;do v=R(a,b);while(!v);return v};
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const M='−';
+const neg=n=>n<0?M+(-n):''+n;
+const X=(v,e)=>e===0?'':e===1?v:`${v}<sup>${e}</sup>`;
+const SQ='<sup>2</sup>';
+function poly(t){let s='';for(const [c,v] of t){if(!c)continue;const a=Math.abs(c),body=(v&&a===1)?v:a+v;if(!s)s=(c<0?M:'')+body;else s+=(c<0?' '+M+' ':' + ')+body}return s||'0'}
+const frac=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const bin=(v,p)=>`(${v} ${p<0?M:'+'} ${Math.abs(p)})`;
+const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const inp=(q,a,ex)=>({mc:false,q,a,ex});
+function mcq(q,c,w,ex){const ch=[c];for(const x of w)if(!ch.includes(x)&&ch.length<5)ch.push(x);shuf(ch);return{mc:true,q,ch,a:ch.indexOf(c),ex}}
+
+const T={
+lin:{n:'Solving linear equations',g(s){let a,b,c,d,x;if(s){a=13;b=-28;c=12;d=22;x=2}else{x=nz(-6,6);a=R(2,15);c=R(2,12);b=nz(-30,30);d=(a+c)*x+b}
+ return inp(`If ${poly([[a,'x'],[b,'']])} = ${poly([[d,''],[-c,'x']])}, what is the value of x?`,x,
+ `Add ${c}x to both sides: ${poly([[a+c,'x'],[b,'']])} = ${neg(d)}. Then ${b<0?'add '+(-b):'subtract '+b}: ${a+c}x = ${neg(d-b)}. Divide by ${a+c}: <b>x = ${neg(x)}</b>.`)}},
+cross:{n:'Cross products',g(s){let p,q,k,y;if(s){p=9;q=12;k=7;y=-21}else{const d=R(1,3),t=nz(-4,4);p=R(3,12);k=d*t;y=-p*t;q=p+d}
+ const den=poly([[1,'y'],[-k,'']]);
+ return inp(`If ${frac(p,'y')} = ${frac(q,den)}, what is the value of y?`,y,
+ `Cross multiply: ${q}y = ${p}${'('+den+')'} = ${poly([[p,'y'],[-p*k,'']])}. Subtract ${p}y: ${q-p}y = ${neg(-p*k)}, so <b>y = ${neg(y)}</b>.`)}},
+terms:{n:'Solving for one variable',g(s){let g,r,t;if(s){g=8;r=2;t=4}else{g=R(2,9);r=R(2,5);t=R(2,9)}
+ return mcq(`If ${g}a + ${g*r}b = ${g*t}, what does a equal in terms of b?`,`${t} ${M} ${r}b`,
+ [`${t} + ${r}b`,`${g*t} ${M} ${g*r}b`,`${t} ${M} ${g*r}b`,`${r} ${M} ${t}b`],
+ `Subtract ${g*r}b: ${g}a = ${g*t} ${M} ${g*r}b. Divide every term by ${g}: <b>a = ${t} ${M} ${r}b</b>.`)}},
+mono:{n:'Dividing monomials',g(s){let u,v,k,m,p,n,q;if(s){u=3;v=4;k=6;m=8;p=3;n=5;q=4}else{[u,v]=[[3,4],[2,3],[5,6],[3,5],[4,5],[2,5],[1,3]][R(0,6)];k=R(2,6);m=R(5,9);p=R(2,4);n=R(4,7);q=R(1,n-1)}
+ const A=u*k,B=v*k,cf=c=>c===1?'':c;
+ const f=(c,d,ex,ey)=>frac(cf(c)+X('x',ex)+X('y',ey),d);
+ return mcq(`Which of the following is equal to ${frac(A+X('x',m)+X('y',n),B+X('x',p)+X('y',q))}?`,f(u,v,m-p,n-q),
+ [f(u,v,m+p,n+q),f(v,u,m-p,n-q),f(u,v,m-p,n+q),f(A*B,1,m+p,n+q)],
+ `Reduce the coefficients: ${frac(A,B)} = ${frac(u,v)}. Subtract exponents: x<sup>${m}${M}${p}</sup> = ${X('x',m-p)}, y<sup>${n}${M}${q}</sup> = ${X('y',n-q)||'1'}. Answer: <b>${f(u,v,m-p,n-q)}</b>.`)}},
+foil:{n:'Multiplying binomials (FOIL)',g(s){let a,b,c,d;if(s){a=7;b=3;c=5;d=-2}else{a=R(2,9);b=nz(-9,9);c=R(2,9);d=nz(-9,9)}
+ const P=(x,y,z)=>poly([[x,'x'+SQ],[y,'x'],[z,'']]);
+ return mcq(`Which of the following is the product of ${poly([[a,'x'],[b,'']])} and ${poly([[c,'x'],[d,'']])}?`,P(a*c,a*d+b*c,b*d),
+ [P(a*c,a*d+b*c,-b*d),P(a*c,a*d-b*c,b*d),P(a+c,a*d+b*c,b*d),P(a*c,b+d,b*d),P(a*c,-(a*d+b*c),b*d),P(a*c,a*b+c*d,b*d),P(a*c,a*d+b*c,b+d),P(a*c,b+d,-b*d)],
+ `F: ${a*c}x${SQ}, O: ${neg(a*d)}x, I: ${neg(b*c)}x, L: ${neg(b*d)}. Combine the middle terms: <b>${P(a*c,a*d+b*c,b*d)}</b>.`)}},
+dos:{n:'Difference of squares',g(s){let k,o;const sq=n=>Number.isInteger(Math.sqrt(n));if(s){k=8;o=[27,40,48,72]}else{k=R(4,12);o=[];while(o.length<4){const t=k*k+nz(-20,20);if(t>1&&!sq(t)&&!o.includes(t))o.push(t)}}
+ return mcq(`Which of the following can be factored using the rule a${SQ} ${M} b${SQ} = (a + b)(a ${M} b), where b is an integer?`,`x${SQ} ${M} ${k*k}`,o.map(t=>`x${SQ} ${M} ${t}`),
+ `The rule only works when both terms are perfect squares. ${k*k} = ${k}${SQ}, so <b>x${SQ} ${M} ${k*k} = (x + ${k})(x ${M} ${k})</b>. The other numbers are not perfect squares.`)}},
+gcf:{n:'Common factors',g(s){let g,u,v,m;if(s){g=7;u=8;v=3;m=5}else{g=R(2,9);do{u=R(2,9);v=R(2,9)}while(u===v||gcd(u,v)!==1);m=R(3,6)}
+ return mcq(`Which of the following are the factors of ${g*u}${X('a',m)} + ${g*v}a?`,`${g}a(${u}${X('a',m-1)} + ${v})`,
+ [`${g}a(${u}${X('a',m-1)} + ${v}a)`,`${g}a(${u}${X('a',m)} + ${v}a)`,`${v}a(${g*u}${X('a',m-1)} + ${g})`,`${g*v}a(${g*u}${X('a',m-1)} + 1)`],
+ `The greatest common factor is ${g}a. Divide each term by it: ${g*u}${X('a',m)} ÷ ${g}a = ${u}${X('a',m-1)} and ${g*v}a ÷ ${g}a = ${v}. So <b>${g}a(${u}${X('a',m-1)} + ${v})</b>.`)}},
+iso:{n:'Isolating variables by factoring',g(s){let j,k;if(s){j=6;k=5}else{do{j=R(2,9);k=R(2,9)}while(j===k)}
+ const top=`${j}a ${M} ${k}c`;
+ return mcq(`If bx + ${k}c = ${j}a ${M} dx, what does x equal in terms of a, b, c, and d?`,frac(top,'b + d'),
+ [frac(top,`b ${M} d`),frac(`${j}a + ${k}c`,'b + d'),`(${top})(b + d)`,`b ${M} d`],
+ `Get the x terms together: bx + dx = ${top}. Factor out x: x(b + d) = ${top}. Divide by (b + d): <b>x = ${frac(top,'b + d')}</b>.`)}},
+tri:{n:'Factoring trinomials',g(s){let p,q;if(s){p=-3;q=-3}else{do{p=nz(-9,9);q=nz(-9,9)}while(p+q===0)}
+ const F=(a,b)=>a===b?bin('z',a)+bin('z',b):bin('z',a)+bin('z',b),key=(a,b)=>[a,b].sort((x,y)=>x-y).join();
+ const cands=[[-p,-q],[p,-q],[-p,q],[1,p*q],[-1,-p*q],[p+q,0],[p,q+1],[p-1,q],[2*p,q],[p,-2*q]].filter(([a,b])=>a+b!==p+q||a*b!==p*q);
+ const seen=new Set([key(p,q)]),w=[];for(const [a,b] of cands){if(!a||!b)continue;const k=key(a,b);if(!seen.has(k)){seen.add(k);w.push(F(a,b))}}
+ return mcq(`Which of the following are the factors of ${poly([[1,'z'+SQ],[p+q,'z'],[p*q,'']])}?`,F(p,q),w,
+ `Find two numbers that multiply to ${neg(p*q)} and add to ${neg(p+q)}: ${neg(p)} and ${neg(q)}. So the factors are <b>${F(p,q)}</b>.`)}},
+fracx:{n:'Fractions with variables',g(s){let a,m,b,n,num;if(s){a=5;m=8;b=2;n=5}else{do{[m,n]=shuf([3,4,5,7,8,9]).slice(0,2);a=R(1,7);b=R(1,7)}while(gcd(m,n)!==1||a*n-b*m===0)}
+ num=a*n-b*m;const D=m*n;
+ const fx=(t,d,v='x')=>{if(!t)return '0';const g=gcd(t,d);t/=g;d/=g;const sg=t<0?M:'',A=Math.abs(t),tp=(A===1&&v?'':A)+v;return sg+(d===1?tp:frac(tp,d))};
+ const lead=(c)=>c===1?'x':c+'x';
+ return mcq(`Which of the following best simplifies ${frac(lead(a),m)} ${M} ${frac(lead(b),n)}?`,fx(num,D),
+ [fx(a-b,D),fx(num,D,''),fx(a-b,m+n||1),fx(num,m+n),fx(a*n+b*m,D)],
+ `The common denominator is ${D}. Rewrite: ${frac(lead(a*n),D)} ${M} ${frac(lead(b*m),D)} = <b>${fx(num,D)}</b>.`)}},
+zp:{n:'Zero-product rule',g(s){let p,q;if(s){p=8;q=5}else{do{p=R(1,12);q=R(1,12)}while(p===q)}
+ const c=`x = ${p} and x = ${M}${q}`;
+ return mcq(`If (x ${M} ${p})(x + ${q}) = 0, what are the two possible values of x?`,c,
+ [`x = ${M}${p} and x = ${q}`,`x = ${p} and x = 0`,`x = 0 and x = ${M}${q}`,`x = ${p+q} and x = ${M}${p+q}`],
+ `One factor must be 0. x ${M} ${p} = 0 gives x = ${p}; x + ${q} = 0 gives x = ${M}${q}. So <b>${c}</b>.`)}},
+qms:{n:'Solving quadratics by factoring',g(s){let r1,r2;if(s){r1=10;r2=2}else{do{r1=R(3,12);r2=R(1,6)}while(r1<=r2)}
+ const S=r1-r2,C=r1*r2,good=r1*r1+S*r1,other=r2*r2-S*r2;
+ const w=[-C,C,C+S,S*S+C,S*S].filter(v=>v!==other&&v!==good).map(String);
+ return mcq(`If x${SQ} ${M} ${S}x = ${C}, which of the following could be a value of x${SQ} + ${S}x?`,String(good),w.map(v=>v.replace('-',M)),
+ `Rewrite as x${SQ} ${M} ${S}x ${M} ${C} = 0 and factor: (x ${M} ${r1})(x + ${r2}) = 0, so x = ${r1} or x = ${M}${r2}. Plug in x = ${r1}: ${r1}${SQ} + ${S}(${r1}) = <b>${good}</b>. (x = ${M}${r2} gives ${neg(other)}, which is not a choice.)`)}},
+graph:{n:'Graphs of quadratics',g(s){let kind,v;if(s){kind='k';v=-3}else{kind=R(0,1)?'k':'h';v=nz(-4,4)}
+ const K=Math.abs(v),h=kind==='h'?v:0,k=kind==='k'?v:0;
+ const opts={kp:`y = x${SQ} + ${K}`,km:`y = x${SQ} ${M} ${K}`,hp:`y = (x + ${K})${SQ}`,hm:`y = (x ${M} ${K})${SQ}`};
+ const c=kind==='k'?(v>0?opts.kp:opts.km):(v>0?opts.hm:opts.hp);
+ const sc=16,P=(x,y)=>`${((x+7)*sc).toFixed(1)},${((7-y)*sc).toFixed(1)}`;let g='';
+ for(let i=-7;i<=7;i++){g+=`<line x1="${(i+7)*sc}" y1="0" x2="${(i+7)*sc}" y2="${14*sc}" stroke="currentColor" stroke-opacity="${i?0.15:0.7}"/><line x1="0" y1="${(i+7)*sc}" x2="${14*sc}" y2="${(i+7)*sc}" stroke="currentColor" stroke-opacity="${i?0.15:0.7}"/>`}
+ for(const i of [-6,-4,-2,2,4,6])g+=`<text x="${(i+7)*sc}" y="${7*sc+13}" font-size="10" text-anchor="middle" fill="currentColor">${i}</text><text x="${7*sc+4}" y="${(7-i)*sc+4}" font-size="10" fill="currentColor">${i}</text>`;
+ let pts=[];for(let x=-7;x<=7.001;x+=0.1){const y=(x-h)**2+k;if(y<=7.5&&y>=-7.5)pts.push(P(x,y))}
+ const svg=`<svg viewBox="0 0 ${14*sc} ${14*sc}" width="230" height="230" style="display:block;margin:8px 0;color:inherit">${g}<polyline points="${pts.join(' ')}" fill="none" stroke="#e2483d" stroke-width="3"/><circle cx="${(h+7)*sc}" cy="${(7-k)*sc}" r="4" fill="#e2483d"/></svg>`;
+ return mcq(`What equation is represented by the graph below?${svg}`,c,Object.values(opts),
+ `The parent graph y = x${SQ} has its vertex at (0, 0). This vertex is at (${neg(h)}, ${neg(k)}). In vertex form y = (x ${M} h)${SQ} + k, that gives <b>${c}</b>. ${kind==='k'?'Adding or subtracting outside the square moves the graph up or down.':'A shift right means subtracting inside the parentheses; a shift left means adding.'}`)}},
+rat:{n:'Rational equations',g(s){let a,b,c,N;if(s){a=8;b=13;c=2;N=17}else{let x;do{a=R(1,9);b=R(1,9);c=R(1,9);N=b+R(1,12);x=N-b}while(a===b||b===c||a===c||x===c)}
+ const x=N-b;
+ return inp(`If ${frac(`(x + ${a})(${poly([[1,'x'+SQ],[b-c,'x'],[-b*c,'']])})`,poly([[1,'x'+SQ],[a-c,'x'],[-a*c,'']]))} = ${N}, what is the value of x?`,x,
+ `Factor: the top is (x + ${a})(x + ${b})(x ${M} ${c}) and the bottom is (x + ${a})(x ${M} ${c}). Cancel the matching factors: x + ${b} = ${N}, so <b>x = ${x}</b>.`)}},
+rad:{n:'Radical equations',g(s){let k,m,r;if(s){k=6;m=-10;r=7}else{r=R(2,9);k=R(2,7);m=nz(-15,15)}
+ const n=k*r+m;
+ return inp(`If ${k}<span class="rt">√<span>d</span></span> ${m<0?M:'+'} ${Math.abs(m)} = ${neg(n)}, what is the value of d?`,r*r,
+ `${m<0?'Add '+(-m):'Subtract '+m}: ${k}√d = ${k*r}. Divide by ${k}: √d = ${r}. Square both sides: <b>d = ${r*r}</b>.`)}},
+geo:{n:'Geometric sequences',g(s){let a,r,n;if(s){a=1;r=3;n=38}else{do{a=R(1,4);r=R(2,5)}while(a===r);n=R(20,45)}
+ const seq=[0,1,2,3,4].map(i=>a*r**i).join(', ');
+ return mcq(`${seq}, …<br>What is the ${ord(n)} term of the sequence above?`,`${a} × ${r}<sup>${n-1}</sup>`,
+ [`${a} × ${r}<sup>${n}</sup>`,`${r} × ${a}<sup>${n-1}</sup>`,`${r}<sup>${n}</sup>`,`${r} × ${a}<sup>${n}</sup>`],
+ `Use Term n = a<sub>1</sub> × r<sup>n${M}1</sup> with a<sub>1</sub> = ${a}, r = ${r}, n = ${n}: <b>${a} × ${r}<sup>${n-1}</sup></b>.`)}},
+nosol:{n:'Systems with no solution',g(s){let a,b,e,k,f;if(s){a=5;b=3;e=4;k=3;f=21}else{a=R(2,7);b=R(2,7);e=R(1,12);k=R(2,5);do f=R(1,40);while(f===k*e)}
+ return inp(`${a}x + ${b}y = ${e}<br>${k*a}x + dy = ${f}<br>What value of d would give the system of equations NO solution?`,k*b,
+ `Multiply the first equation by ${k}: ${k*a}x + ${k*b}y = ${k*e}. If d = ${k*b}, the left sides match but equal different numbers (${k*e} and ${f}), so there is no solution. <b>d = ${k*b}</b>.`)}},
+func:{n:'Function notation',g(s){let m,c,k;if(s){m=9;c=3;k=4}else{m=R(2,9);c=R(1,9);k=R(2,6)}
+ return mcq(`If the function f is defined by f(x) = ${m}x + ${c}, which of the following is equal to f(${k}b)?`,`${m*k}b + ${c}`,
+ [`${m*k}b + ${k*c}b`,`${m*k}b + ${k*c}`,frac(`${k}b + ${c}`,m),`${m+k}b + ${c}`],
+ `Replace x with ${k}b: f(${k}b) = ${m}(${k}b) + ${c} = <b>${m*k}b + ${c}</b>.`)}},
+feval:{n:'Evaluating functions',g(s){let m,c,v;if(s){m=8;c=-2;v=3}else{m=nz(-9,9);c=nz(-12,12);v=nz(-6,6)}
+ return inp(`If f(x) = ${poly([[m,'x'],[c,'']])}, what is f(${neg(v)})?`,m*v+c,
+ `Substitute ${neg(v)} for x: ${neg(m)}(${neg(v)}) ${c<0?M:'+'} ${Math.abs(c)} = ${neg(m*v)} ${c<0?M:'+'} ${Math.abs(c)} = <b>${neg(m*v+c)}</b>.`)}},
+sys:{n:'Systems of equations',g(s){let c,d,p,q;if(s){c=3;d=5;p=2;q=2}else{c=nz(-6,6);d=nz(-6,6);p=R(2,5);q=R(2,5)}
+ const e1=p*c+d,e2=c+q*d;
+ return inp(`${p}c + d = ${neg(e1)}<br>c + ${q}d = ${neg(e2)}<br>What is the value of c?`,c,
+ `From the first equation, d = ${poly([[e1,''],[-p,'c']])}. Substitute: c + ${q}(${poly([[e1,''],[-p,'c']])}) = ${neg(e2)}, so ${poly([[1-p*q,'c'],[q*e1,'']])} = ${neg(e2)} and <b>c = ${neg(c)}</b>. (Then d = ${neg(d)}.)`)}}
+};
+
+// board
+const LAD={4:14,9:27,20:32,28:41,36:46},SLD={17:7,25:12,34:23,43:30,49:38},TOP=50,TURNS=20;
+const cell=n=>{if(n<=0)return{x:60,y:1120};const i=n-1,r=i/5|0,c=r%2?4-i%5:i%5;return{x:10+c*100+50,y:80+(9-r)*100+50}};
+function drawBoard(){
+ let s=`<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6aa84f"/><stop offset="1" stop-color="#3f7a32"/></linearGradient></defs>`;
+ s+=`<rect x="0" y="1080" width="520" height="80" fill="url(#gr)"/><text x="110" y="1128" font-size="26" font-weight="800" fill="#fff" font-family="Lexend">Start</text>`;
+ for(let i=0;i<5;i++)s+=`<rect x="${10+i*100+10}" y="40" width="70" height="44" fill="#a89f90" stroke="#7d7466" stroke-width="3"/>`;
+ s+=`<line x1="260" y1="40" x2="260" y2="2" stroke="#4b4339" stroke-width="5"/><path d="M262 4 L318 16 L262 30 Z" fill="#e2483d"/>`;
+ for(let n=1;n<=TOP;n++){const p=cell(n),i=n-1,r=i/5|0,c=r%2?4-i%5:i%5,f=n===TOP?'#f0c34a':(r+c)%2?'#cfc7b8':'#bbb2a2';
+  s+=`<rect x="${p.x-50}" y="${p.y-50}" width="100" height="100" fill="${f}" stroke="#867d6f" stroke-width="3"/>`;
+  s+=`<path d="M${p.x-50} ${p.y} h40 M${p.x+10} ${p.y+25} h40" stroke="#00000014" stroke-width="2"/>`;
+  s+=`<text x="${p.x-42}" y="${p.y-28}" font-size="20" font-weight="600" fill="#3d362e" font-family="Lexend">${n}</text>`}
+ s+=`<text x="${cell(TOP).x+8}" y="${cell(TOP).y+30}" font-size="22" font-weight="800" fill="#3d362e" text-anchor="middle" font-family="Lexend">TOP</text>`;
+ for(const [a,b] of Object.entries(SLD)){const p=cell(+a),q=cell(+b),mx=(p.x+q.x)/2+(p.x>=q.x?-70:70),my=(p.y+q.y)/2;
+  const d=`M${p.x+15} ${p.y+10} Q${mx} ${my} ${q.x+15} ${q.y+10}`;
+  s+=`<path d="${d}" fill="none" stroke="#a52a22" stroke-width="26" stroke-linecap="round" opacity=".9"/><path d="${d}" fill="none" stroke="#e2483d" stroke-width="18" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#ff9d92" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/>`}
+ for(const [a,b] of Object.entries(LAD)){const p=cell(+a),q=cell(+b),x1=p.x-12,y1=p.y+18,x2=q.x-12,y2=q.y+18,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L*13,ny=dx/L*13;
+  s+=`<line x1="${x1+nx}" y1="${y1+ny}" x2="${x2+nx}" y2="${y2+ny}" stroke="#7a4a1c" stroke-width="7" stroke-linecap="round"/><line x1="${x1-nx}" y1="${y1-ny}" x2="${x2-nx}" y2="${y2-ny}" stroke="#7a4a1c" stroke-width="7" stroke-linecap="round"/>`;
+  for(let t=18;t<L-10;t+=24){const cx=x1+dx*t/L,cy=y1+dy*t/L;s+=`<line x1="${cx+nx}" y1="${cy+ny}" x2="${cx-nx}" y2="${cy-ny}" stroke="#b27833" stroke-width="5"/>`}}
+ s+=`<g id="tok"><circle r="22" fill="#2f80ed" stroke="#fff" stroke-width="5"/><circle r="22" fill="none" stroke="#0b2a55" stroke-width="2"/><circle cx="-6" cy="-7" r="6" fill="#ffffff88"/></g>`;
+ board.innerHTML=s}
+const board=document.getElementById('board'),pane=document.getElementById('pane');
+const $=i=>document.getElementById(i);
+function place(n,slow){const t=$('tok'),p=cell(n);t.classList.toggle('slow',!!slow);t.style.transform=`translate(${p.x}px,${p.y}px)`}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+// state
+let S;let deck=[];
+const fresh=name=>({name,pos:0,turn:0,fails:0,cor:0,ans:0,retries:0,lad:0,sld:0,miss:{},seeded:[],view:'q',phase:'turn',retry:false,cur:null,fb:null,last:null,msg:null});
+function nextType(){if(!deck.length){deck=shuf(Object.keys(T));if(deck[deck.length-1]===S.last)deck.unshift(deck.pop())}return deck.pop()}
+function newQ(type){const seed=!S.seeded.includes(type);if(seed)S.seeded.push(type);const q=T[type].g(seed);q.type=type;S.last=type;return q}
+function stats(){$('sTurn').textContent=`${Math.min(S.turn+(S.view==='end'?0:1),TURNS)} / ${TURNS}`;$('sPos').textContent=`${S.pos} / ${TOP}`;$('sCor').textContent=`${S.cor} / ${S.ans}`;
+ const f=S.fails%3;$('meter').innerHTML=`Second-chance meter: ${[0,1,2].map(i=>`<i class="${i<f?'on':''}"></i>`).join('')} <span>(${3-f} more miss${3-f===1?'':'es'} until a second chance)</span>`}
+const L='ABCDE';
+function render(){stats();
+ if(S.view==='start'){pane.innerHTML=`<span class="tag">Solo game</span><h2 style="margin:4px 0 8px;font-size:28px;line-height:1.1">Climb the tower in ${TURNS} turns</h2>
+ <p>Each turn you get one SAT-style algebra question. Some are multiple choice; others you work out on paper and type the answer. Get it right and you roll the die to climb. Your final score is how much of the tower you climbed.</p>
+ <form class="do" id="sf"><input id="nm" placeholder="Your name" autocomplete="off" aria-label="Your name"><button class="go red">Start climbing</button></form>`;
+  $('sf').onsubmit=e=>{e.preventDefault();S=fresh($('nm').value.trim());deck=[];place(0);ask('turn')};return}
+ if(S.view==='end')return renderEnd();
+ if(S.view==='msg'){pane.innerHTML=S.msg.html+`<div class="act"><button class="go${S.msg.red?' red':''}" id="mb">${S.msg.btn}</button></div>`;$('mb').onclick=()=>A[S.msg.act]();$('mb').focus();return}
+ const q=S.cur,tag=S.retry?'<span class="tag retry">Second chance: new question, same type</span>':S.phase==='hold'?'<span class="tag hold">Hold on! Answer to avoid the slide</span>':`<span class="tag">Turn ${S.turn+1} of ${TURNS}</span>`;
+ let h=`${tag} <span class="tag">${q.mc?'Multiple choice':'Work it out'}</span><div class="small">${T[q.type].n}</div><div class="q">${q.q}</div>`;
+ if(q.mc)h+=`<div class="ch">${q.ch.map((c,i)=>`<button data-i="${i}" ${S.fb?'disabled':''} class="${S.fb?(i===q.a?'right':i===S.fb.pick?'wrong':''):''}"><span class="L">${L[i]}.</span><span>${c}</span></button>`).join('')}</div>`;
+ else h+=`<form class="do" id="df"><input id="da" inputmode="text" autocomplete="off" placeholder="Type your answer, e.g. -21 or 3/4" aria-label="Your answer" ${S.fb?'disabled value="'+(S.fb.raw||'').replace(/"/g,'')+'"':''}><button class="go" ${S.fb?'disabled':''}>Check</button></form><div class="small" id="hint" style="margin-top:6px">Work it out on paper first, then type just the number.</div>`;
+ if(S.fb)h+=`<div class="fb"><h3 class="${S.fb.ok?'y':'n'}">${S.fb.ok?'Correct!':'Not quite.'}</h3>${S.fb.ok?'':(q.mc?`The answer is ${L[q.a]}. `:`The answer is ${neg(q.a)}. `)}${q.ex}</div><div class="act"><button class="go${S.fb.red?' red':''}" id="nb">${S.fb.btn}</button></div>`;
+ pane.innerHTML=h;
+ if(S.fb){$('nb').onclick=()=>A[S.fb.act]();$('nb').focus();return}
+ if(q.mc)pane.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>check(+b.dataset.i===q.a,{pick:+b.dataset.i}));
+ else{$('da').focus();$('df').onsubmit=e=>{e.preventDefault();const raw=$('da').value,v=parse(raw);if(v===null){$('hint').textContent='Please type a number, like 12, -7, or 3/4.';return}check(Math.abs(v-q.a)<1e-9,{raw})}}}
+function parse(s){let v=s.replace(/[−–]/g,'-').replace(/\s/g,'').replace(/^[a-z]=/i,'');if(!v)return null;const m=v.match(/^(-?\d*\.?\d+)\/(-?\d*\.?\d+)$/);if(m)return +m[1]/+m[2];const n=Number(v);return isNaN(n)?null:n}
+function ask(phase,type,retry=false){S.phase=phase;S.retry=retry;if(retry)S.retries++;S.cur=newQ(type||nextType());S.fb=null;S.view='q';render()}
+function check(ok,extra){S.ans++;const q=S.cur;let fb={ok,...extra};
+ if(ok){S.cor++;fb.btn=S.phase==='turn'?'Roll the die':'Phew! Keep going';fb.act=S.phase==='turn'?'roll':'endTurn';fb.red=true}
+ else{S.fails++;S.miss[q.type]=(S.miss[q.type]||0)+1;
+  if(S.fails%3===0){fb.btn='Second chance: try a new one';fb.act='retry';fb.red=true}
+  else if(S.phase==='turn'){fb.btn='Next turn';fb.act='endTurn'}
+  else{fb.btn='Slide down';fb.act='slide'}}
+ S.fb=fb;render()}
+function die(v,spin){return `<div class="die${spin?' spin':''}">${[0,1,2,3,4,5,6,7,8].map(i=>`<span class="${({1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]})[v].includes(i)?'p':''}"></span>`).join('')}</div>`}
+let busy=false;
+const A={
+ retry(){ask(S.phase,S.cur.type,true)},
+ endTurn(){S.turn++;if(S.pos>=TOP||S.turn>=TURNS){S.view='end';render()}else ask('turn')},
+ hold(){ask('hold')},
+ async slide(){const to=SLD[S.pos];S.sld++;S.pos=to;S.view='msg';S.msg={html:`<h2 style="margin:0 0 6px">Wheee… down you go.</h2><p>You slid down to square ${to}. Keep climbing!</p>`,btn:'Next turn',act:'endTurn'};render();place(to,true)},
+ async roll(){if(busy)return;busy=true;S.view='msg';S.msg={html:'',btn:'',act:'endTurn'};
+  pane.innerHTML=`<div class="act" style="margin:0">${die(R(1,6),true)}<b>Rolling…</b></div>`;
+  for(let i=0;i<8;i++){await wait(70);pane.querySelector('.die').outerHTML=die(R(1,6),true)}
+  const v=R(1,6),from=S.pos,to=Math.min(TOP,from+v);
+  pane.innerHTML=`<div class="act" style="margin:0">${die(v)}<b>You rolled a ${v}!</b></div>`;
+  for(let n=from+1;n<=to;n++){place(n);await wait(240)}
+  S.pos=to;let html=`<div class="act" style="margin:0 0 10px">${die(v)}<b>You rolled a ${v} and climbed to square ${to}.</b></div>`;
+  if(LAD[to]){await wait(250);S.pos=LAD[to];S.lad++;place(S.pos,true);await wait(850);
+   S.msg={html:html+`<h2 style="margin:0 0 6px">Ladder!</h2><p>You climbed up to square ${S.pos}.</p>`,btn:'Next turn',act:'endTurn'}}
+  else if(SLD[to])S.msg={html:html+`<h2 style="margin:0 0 6px">Uh oh, a slide!</h2><p>Answer one question correctly to hold on. Miss it and you slide down to square ${SLD[to]}.</p>`,btn:'Hold on!',act:'hold',red:true};
+  else if(to>=TOP)S.msg={html:html+`<h2 style="margin:0 0 6px">You reached the top!</h2><p>The flag is yours.</p>`,btn:'See my score',act:'endTurn',red:true};
+  else S.msg={html,btn:'Next turn',act:'endTurn'};
+  busy=false;S.view='msg';render()}
+};
+function renderEnd(){const pct=Math.round(S.pos/TOP*100),acc=S.ans?Math.round(S.cor/S.ans*100):0;
+ const rev=Object.entries(S.miss).sort((a,b)=>b[1]-a[1]);const d=new Date();
+ pane.innerHTML=`<span class="tag">${S.pos>=TOP?'Reached the top!':'Out of turns'}</span><div class="small">${S.name?S.name+' · ':''}${d.toLocaleDateString()}</div>
+ <h2 style="margin:6px 0 0;font-size:22px">Final score</h2><div class="big">${pct}%</div><div class="small">of the tower climbed (square ${S.pos} of ${TOP})</div>
+ <div class="grid2"><div><b>${acc}%</b>accuracy</div><div><b>${S.cor} / ${S.ans}</b>questions correct</div><div><b>${Math.min(S.turn,TURNS)}</b>turns used</div><div><b>${S.lad} / ${S.sld}</b>ladders / slides</div><div><b>${S.retries}</b>second chances</div></div>
+ ${rev.length?`<h3 style="margin:8px 0 0">Topics to review</h3><ul>${rev.map(([k,n])=>`<li>${T[k].n} (missed ${n})</li>`).join('')}</ul>`:'<p><b>No misses. Outstanding!</b></p>'}
+ <div class="act"><button class="go red" id="again">Play again</button></div>`;
+ $('again').onclick=()=>{S={...fresh(''),view:'start'};place(0);render()}}
+
+drawBoard();
+function start(d){S=d&&d.view?d:{...fresh(''),view:'start'};if(S.view==='msg'&&!S.msg?.btn)S.msg={html:'<p>Ready to keep climbing?</p>',btn:'Continue',act:'endTurn'};place(S.pos);render()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
